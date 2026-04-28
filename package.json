@@ -1,0 +1,278 @@
+import React, { useMemo, useState } from 'react';
+import { createRoot } from 'react-dom/client';
+import { motion } from 'framer-motion';
+import { SlidersHorizontal, Target, TrendingDown, Gauge, Factory, PieChart as PieIcon } from 'lucide-react';
+import {
+  ResponsiveContainer,
+  PieChart,
+  Pie,
+  Cell,
+  Tooltip,
+  BarChart,
+  Bar,
+  XAxis,
+  YAxis,
+  CartesianGrid,
+  ScatterChart,
+  Scatter,
+  ZAxis,
+  ReferenceLine,
+  LabelList,
+} from 'recharts';
+import './styles.css';
+
+const COLORS = ['#0f172a', '#f97316', '#2563eb', '#10b981', '#ef4444', '#8b5cf6'];
+
+const competitors = [
+  { name: '東安 M15NTE', hp: 115, price: 7700, fuel: 5.2, tech: 'PFI + EWP', volume: 260 },
+  { name: '吉利雷神 1.5L', hp: 120, price: 8200, fuel: 4.9, tech: 'HEV 專用', volume: 300 },
+  { name: '比亞迪 1.5L DM-i', hp: 110, price: 7900, fuel: 4.6, tech: '高熱效率', volume: 500 },
+  { name: '廣汽 1.5L HEV', hp: 115, price: 8500, fuel: 5.0, tech: 'HEV', volume: 180 },
+  { name: '東安 M15K 基準', hp: 118, price: 7400, fuel: 5.4, tech: '成熟平台', volume: 260 },
+];
+
+const bomBase = [
+  { item: '缸體/缸頭', cost: 1450 },
+  { item: '曲軸/連桿/活塞', cost: 980 },
+  { item: '配氣機構', cost: 760 },
+  { item: 'Turbo / 排氣側', cost: 880 },
+  { item: 'ECU / 控制件', cost: 620 },
+  { item: 'PFI 噴射系統', cost: 360 },
+  { item: '電子水泵 EWP', cost: 145 },
+  { item: '電控調溫閥', cost: 70 },
+  { item: '感測器/線束', cost: 410 },
+  { item: '組裝/測試/包裝', cost: 520 },
+];
+
+const formatCny = (value) => `¥${Math.round(value).toLocaleString('zh-TW')}`;
+const formatPct = (value) => `${Number(value).toFixed(1)}%`;
+
+function Card({ children, className = '' }) {
+  return <section className={`card ${className}`}>{children}</section>;
+}
+
+function SliderControl({ label, value, min, max, step, unit, onChange, helper }) {
+  return (
+    <div className="control">
+      <div className="controlTop">
+        <div>
+          <div className="controlLabel">{label}</div>
+          {helper && <div className="helper">{helper}</div>}
+        </div>
+        <div className="pill">{value.toLocaleString('zh-TW')} {unit}</div>
+      </div>
+      <input
+        type="range"
+        min={min}
+        max={max}
+        step={step}
+        value={value}
+        onChange={(e) => onChange(Number(e.target.value))}
+      />
+    </div>
+  );
+}
+
+function App() {
+  const [quote, setQuote] = useState(7700);
+  const [pfiSaving, setPfiSaving] = useState(400);
+  const [ewpCost, setEwpCost] = useState(215);
+  const [platformVolume, setPlatformVolume] = useState(260);
+  const [targetMargin, setTargetMargin] = useState(10);
+  const [vaveRate, setVaveRate] = useState(3);
+  const [commercialCd, setCommercialCd] = useState(5);
+
+  const model = useMemo(() => {
+    const bomTotal = bomBase.reduce((sum, row) => sum + row.cost, 0);
+    const netSaving = pfiSaving - ewpCost;
+    const adjustedCost = bomTotal - netSaving;
+    const targetPriceByMargin = adjustedCost / (1 - targetMargin / 100);
+    const cdPrice = quote * (1 - commercialCd / 100);
+    const vavePrice = cdPrice * (1 - vaveRate / 100);
+    const quoteMargin = ((quote - adjustedCost) / quote) * 100;
+    const negotiationGap = quote - targetPriceByMargin;
+    const suggestedTarget = Math.min(targetPriceByMargin, vavePrice, 7700);
+    return { bomTotal, netSaving, adjustedCost, targetPriceByMargin, cdPrice, vavePrice, quoteMargin, negotiationGap, suggestedTarget };
+  }, [quote, pfiSaving, ewpCost, targetMargin, vaveRate, commercialCd]);
+
+  const balanceData = [
+    { name: 'PFI 節省', amount: -pfiSaving },
+    { name: '電子件增加', amount: ewpCost },
+    { name: '淨降本', amount: -model.netSaving },
+  ];
+
+  const marginData = [
+    { name: '推估淨成本', value: model.adjustedCost },
+    { name: '供應商毛利空間', value: Math.max(quote - model.adjustedCost, 0) },
+  ];
+
+  const scenarioData = [
+    { name: '現行報價', price: quote },
+    { name: '商務 C/D 後', price: model.cdPrice },
+    { name: 'C/D + VAVE 後', price: model.vavePrice },
+    { name: '目標利潤反推價', price: model.targetPriceByMargin },
+    { name: '建議目標價', price: model.suggestedTarget },
+  ];
+
+  const adjustedCompetitors = competitors.map((item) =>
+    item.name === '東安 M15NTE' ? { ...item, price: quote, volume: platformVolume } : item
+  );
+
+  const riskLevel = model.negotiationGap > 300 ? '議價空間明確' : model.negotiationGap > 0 ? '可談但需補證據' : '目標價偏緊';
+
+  const reset = () => {
+    setQuote(7700);
+    setPfiSaving(400);
+    setEwpCost(215);
+    setPlatformVolume(260);
+    setTargetMargin(10);
+    setCommercialCd(5);
+    setVaveRate(3);
+  };
+
+  return (
+    <main>
+      <div className="container">
+        <motion.header initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} className="hero">
+          <div>
+            <div className="tag"><Factory size={16} /> M15NTE SHOULD-COST INTERACTIVE DASHBOARD</div>
+            <h1>M15NTE 互動式成本估價與議價介面</h1>
+            <p>整合 90/10 平台共用邏輯、PFI/EWP 成本對沖、競品價格散佈、Top 10 BOM 拆解與供應商利潤推估。</p>
+          </div>
+          <div className="targetBox">
+            <span>建議目標價</span>
+            <strong>{formatCny(model.suggestedTarget)}</strong>
+            <small>目前判斷：{riskLevel}</small>
+          </div>
+        </motion.header>
+
+        <div className="layout">
+          <Card className="controls">
+            <h2><SlidersHorizontal size={20} /> 互動參數</h2>
+            <SliderControl label="供應商報價" value={quote} min={6500} max={9000} step={50} unit="RMB" onChange={setQuote} helper="目前基準：7,700 RMB" />
+            <SliderControl label="PFI 節省額" value={pfiSaving} min={200} max={600} step={10} unit="RMB" onChange={setPfiSaving} helper="GDI 改 PFI 的降本區間" />
+            <SliderControl label="新增電子件成本" value={ewpCost} min={100} max={350} step={5} unit="RMB" onChange={setEwpCost} helper="EWP + 電控調溫閥" />
+            <SliderControl label="平台影子規模" value={platformVolume} min={20} max={600} step={10} unit="萬台" onChange={setPlatformVolume} helper="用於打掉小量高價話術" />
+            <SliderControl label="目標供應商利潤" value={targetMargin} min={5} max={20} step={0.5} unit="%" onChange={setTargetMargin} helper="反推合理報價" />
+            <SliderControl label="商務 C/D" value={commercialCd} min={0} max={12} step={0.5} unit="%" onChange={setCommercialCd} helper="商務端議價假設" />
+            <SliderControl label="設計 VAVE" value={vaveRate} min={0} max={10} step={0.5} unit="%" onChange={setVaveRate} helper="設計端降本假設" />
+            <button onClick={reset}>重設基準情境</button>
+          </Card>
+
+          <section className="content">
+            <div className="kpis">
+              <Card><Target /><span>合理價差</span><b>{formatCny(model.negotiationGap)}</b></Card>
+              <Card><TrendingDown /><span>淨降本效果</span><b>{formatCny(model.netSaving)}</b></Card>
+              <Card><Gauge /><span>推估報價毛利率</span><b>{formatPct(model.quoteMargin)}</b></Card>
+              <Card><PieIcon /><span>平台共用比例</span><b>90 / 10</b></Card>
+            </div>
+
+            <div className="grid">
+              <Card>
+                <h2>1. 競品馬力 × 報價散佈圖</h2>
+                <div className="chart">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <ScatterChart margin={{ top: 20, right: 20, bottom: 20, left: 10 }}>
+                      <CartesianGrid strokeDasharray="3 3" />
+                      <XAxis dataKey="hp" name="馬力" unit="hp" domain={[100, 125]} />
+                      <YAxis dataKey="price" name="報價" unit="RMB" domain={[7000, 9000]} />
+                      <ZAxis dataKey="volume" range={[80, 450]} name="平台量" unit="萬台" />
+                      <Tooltip cursor={{ strokeDasharray: '3 3' }} />
+                      <ReferenceLine y={7700} strokeDasharray="4 4" />
+                      <Scatter data={adjustedCompetitors} fill="#0f172a">
+                        <LabelList dataKey="name" position="top" style={{ fontSize: 11 }} />
+                      </Scatter>
+                    </ScatterChart>
+                  </ResponsiveContainer>
+                </div>
+                <p>談判重點：若 M15NTE 技術等級與馬力未明顯優於競品，報價應低於或接近 7,700 RMB。</p>
+              </Card>
+
+              <Card>
+                <h2>2. PFI / 電子件成本對沖</h2>
+                <div className="chart">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <BarChart data={balanceData} layout="vertical" margin={{ left: 35, right: 30 }}>
+                      <CartesianGrid strokeDasharray="3 3" />
+                      <XAxis type="number" domain={[-700, 400]} />
+                      <YAxis dataKey="name" type="category" width={95} tick={{ fontSize: 12 }} />
+                      <Tooltip formatter={(value) => formatCny(value)} />
+                      <ReferenceLine x={0} />
+                      <Bar dataKey="amount" fill="#f97316" radius={[8, 8, 8, 8]}>
+                        <LabelList dataKey="amount" position="right" formatter={(v) => formatCny(v)} />
+                      </Bar>
+                    </BarChart>
+                  </ResponsiveContainer>
+                </div>
+                <p>談判重點：PFI 降本若大於電子件增量，供應商不應以技術變更作為漲價理由。</p>
+              </Card>
+
+              <Card>
+                <h2>3. Top 10 BOM 成本拆解</h2>
+                <div className="chart tall">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <BarChart data={bomBase} layout="vertical" margin={{ left: 45, right: 30 }}>
+                      <CartesianGrid strokeDasharray="3 3" />
+                      <XAxis type="number" />
+                      <YAxis dataKey="item" type="category" width={115} tick={{ fontSize: 11 }} />
+                      <Tooltip formatter={(value) => formatCny(value)} />
+                      <Bar dataKey="cost" fill="#2563eb" radius={[8, 8, 8, 8]}>
+                        <LabelList dataKey="cost" position="right" formatter={(v) => formatCny(v)} />
+                      </Bar>
+                    </BarChart>
+                  </ResponsiveContainer>
+                </div>
+              </Card>
+
+              <Card>
+                <h2>4. Supplier Margin 推估</h2>
+                <div className="marginGrid">
+                  <div className="pie">
+                    <ResponsiveContainer width="100%" height="100%">
+                      <PieChart>
+                        <Pie data={marginData} dataKey="value" innerRadius={50} outerRadius={80} paddingAngle={4}>
+                          {marginData.map((entry, index) => <Cell key={entry.name} fill={COLORS[index % COLORS.length]} />)}
+                        </Pie>
+                        <Tooltip formatter={(value) => formatCny(value)} />
+                      </PieChart>
+                    </ResponsiveContainer>
+                  </div>
+                  <div className="summary">
+                    <div><span>推估淨成本</span><b>{formatCny(model.adjustedCost)}</b></div>
+                    <div><span>現行報價</span><b>{formatCny(quote)}</b></div>
+                    <div><span>毛利率</span><b>{formatPct(model.quoteMargin)}</b></div>
+                    <div><span>目標利潤反推價</span><b>{formatCny(model.targetPriceByMargin)}</b></div>
+                    <p>建議話術：請東安說明 90% 共用件是否仍重複攤提開發費，並拆示 10% 差異件實際增減成本。</p>
+                  </div>
+                </div>
+              </Card>
+
+              <Card className="wide">
+                <h2>5. 議價情境：現行報價 → C/D → VAVE → 目標價</h2>
+                <div className="chart">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <BarChart data={scenarioData} margin={{ top: 15, right: 30, left: 10, bottom: 5 }}>
+                      <CartesianGrid strokeDasharray="3 3" />
+                      <XAxis dataKey="name" tick={{ fontSize: 12 }} />
+                      <YAxis domain={[5500, 8500]} />
+                      <Tooltip formatter={(value) => formatCny(value)} />
+                      <ReferenceLine y={7700} strokeDasharray="4 4" />
+                      <Bar dataKey="price" fill="#10b981" radius={[10, 10, 0, 0]}>
+                        <LabelList dataKey="price" position="top" formatter={(v) => formatCny(v)} />
+                      </Bar>
+                    </BarChart>
+                  </ResponsiveContainer>
+                </div>
+                <div className="conclusion">
+                  結論：以目前參數推估，M15NTE 的合理議價目標約為 <b>{formatCny(model.suggestedTarget)}</b>。若供應商堅持 {formatCny(quote)}，建議要求提出 BOM 差異表、PFI/EWP 成本明細、以及平台共用件是否重複攤提的佐證。
+                </div>
+              </Card>
+            </div>
+          </section>
+        </div>
+      </div>
+    </main>
+  );
+}
+
+createRoot(document.getElementById('root')).render(<App />);
