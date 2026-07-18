@@ -1,0 +1,17 @@
+# 祈寶就醫照片整理系統 — Python 相依套件
+
+# Google Drive API(OAuth 桌面流程 + 檔案讀寫)
+google-api-python-client>=2.120.0
+google-auth>=2.28.0
+google-auth-oauthlib>=1.2.0
+google-auth-httplib2>=0.2.0
+
+# Gemini 純 OCR(新版官方 SDK)
+google-genai>=1.0.0
+
+# HEIC/HEIF 轉 JPG
+Pillow>=10.2.0
+pillow-heif>=0.15.0
+
+# 環境變數
+python-dotenv>=1.0.0
