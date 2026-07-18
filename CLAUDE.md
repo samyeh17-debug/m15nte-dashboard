@@ -51,7 +51,13 @@ Python 會掃描 Drive 收件匣中「未登記」的照片,下載、HEIC 轉 JP
 python main.py list-ocr --json
 ```
 或直接讀 `temp/ocr/*.json`。每筆含:`file_id`、`original_name`、`ocr_text`、
-`converted`(是否為 HEIC 轉檔)等。
+`converted`(是否為 HEIC 轉檔)、`capture_date`(EXIF 拍攝日期,讀不到為 null)等。
+
+**日期判定優先序(判讀檔名日期時遵守):**
+1. 優先用**照片畫面上印的日期**(如報告的「檢查日/開立日」,由 OCR 讀到)。
+2. 畫面沒有日期時,用 `capture_date`(EXIF 拍攝日期)當備援,並在 `uncertain_fields`
+   註明「日期取自拍攝時間」。
+3. 兩者都沒有時才需人工提供;無法取得就標 `uncertain_fields` 待補。
 
 ### 步驟 C — 你做醫療判讀,寫 temp/final/<file_id>.json
 針對每一筆 OCR 結果,依「第 3 節醫療辨識規則」與「第 4 節檔名規格」判讀,

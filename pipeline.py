@@ -25,6 +25,7 @@ from typing import Any
 
 from config import FINAL_DIR, OCR_DIR, ensure_dirs, get_logger
 from drive_service import DriveService
+from exif_util import get_capture_date
 from file_registry import FileRegistry
 from ocr_service import ocr_image
 
@@ -64,6 +65,8 @@ def prepare() -> list[dict[str, Any]]:
 
         try:
             prep = drive.download_and_prepare(file_id, name, mime_type)
+            # 從原始檔(HEIC 也保有 EXIF)讀拍攝日期,供無「畫面日期」時當備援
+            capture_date = get_capture_date(Path(prep["original_path"]))
             text = ocr_image(prep["ocr_path"])
         except Exception as exc:  # noqa: BLE001 - 單張失敗不阻斷整批
             logger.error("prepare 失敗:%s(%s)", name, exc)
@@ -74,6 +77,7 @@ def prepare() -> list[dict[str, Any]]:
             "original_name": name,
             "mime_type": mime_type,
             "converted": prep["converted"],
+            "capture_date": capture_date,   # EXIF 拍攝日期(YYYY-MM-DD),讀不到為 null
             "original_path": str(prep["original_path"]),
             "ocr_path": str(prep["ocr_path"]),
             "ocr_text": text,

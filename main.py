@@ -50,7 +50,9 @@ def cmd_list_ocr(args: argparse.Namespace) -> int:
     print(f"共 {len(items)} 筆 OCR 結果:\n")
     for it in items:
         flag = "✔ 已定案" if it.get("_has_final") else "… 待判讀"
+        cap = it.get("capture_date") or "無"
         print(f"[{flag}] {it['original_name']}  (file_id={it['file_id']})")
+        print(f"        拍攝日期(EXIF): {cap}")
         preview = it["ocr_text"].replace("\n", " ")[:60]
         print(f"        OCR: {preview}{'…' if len(it['ocr_text']) > 60 else ''}\n")
     return 0
