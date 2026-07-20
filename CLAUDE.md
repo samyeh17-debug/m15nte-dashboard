@@ -79,6 +79,14 @@ python main.py list-ocr --json
 用 Notion MCP 工具把該筆的日期、地點、事件、分類、摘要、不確定欄位、
 新檔名寫進使用者的就醫記錄資料庫。**Notion 一律不寫入姓名或病歷號。**
 
+- Notion 資料庫:**祈寶就醫記錄**
+  - data_source_id:`227f3479-4778-4231-a9f9-c6a51e600ca1`
+  - 網址:https://app.notion.com/p/ece7513af0b3436aa70366b6889cab01
+- 欄位:`文件名稱`(title)、`日期`(date)、`地點`(select)、`分類`(select)、
+  `摘要`(text)、`檔名`(text)、`待確認備註`(text)、`來源檔ID`(text)。
+- 同一份多頁報告或重複拍攝,合併成「一列」較清爽,`檔名`/`來源檔ID` 用 `;` 併列。
+- 寫入後可把該筆 `temp/final/<file_id>.json` 的 `notion_written` 標為 true。
+
 ### 步驟 E — 執行 finalize
 ```bash
 python main.py finalize
